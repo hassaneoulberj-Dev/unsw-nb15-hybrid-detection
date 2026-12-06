@@ -256,7 +256,11 @@ Cela produit comparison/comparison.csv et comparison/comparison.png. Les anciens
 .\.venv\Scripts\python.exe predict.py --model-dir models/H3 --input DATA/UNSW_NB15_testing-set.csv --output predictions/H3.csv
 ```
 
-Charger uniquement des fichiers joblib provenant d’une source de confiance. Le CSV d’inférence doit contenir les mêmes colonnes d’entrée que le training.
+Charger uniquement des fichiers joblib provenant d’une source de confiance. Le CSV d’inférence doit contenir les mêmes colonnes d’entrée que le training ; les colonnes manquantes sont listées dans le message d’erreur.
+
+- La colonne `id`, si présente, est recopiée dans le fichier de prédictions.
+- Si le CSV contient `label` (ex. jeu de test officiel), exactitude, précision, rappel et F1 sont affichés.
+- `--threshold 0.3` permet d’essayer un autre seuil de décision (par défaut 0,5, celui enregistré avec le modèle).
 
 ## Résultats et graphiques
 
@@ -269,6 +273,8 @@ Les résultats nouveaux et leur état de validation sont détaillés dans [VALID
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
+
+Les tests incluent un parcours complet (entraînement H3/H4/H5 puis prédiction) sur un petit jeu synthétique : ils ne nécessitent pas les CSV UNSW-NB15 et sont exécutés par GitHub Actions à chaque push.
 
 ## Publication GitHub
 
