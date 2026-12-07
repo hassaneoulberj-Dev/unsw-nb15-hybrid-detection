@@ -185,15 +185,15 @@ def run(key, args):
     print(f"{key} {MODELS[key]}: fit={len(y)}, val={len(yv)}, test={len(yt)}", flush=True)
     if key in ("H3", "H4"):
         extractor, history = train_mlp(x, y, xv, yv, args)
-        xf, vf, tf = [hidden_features(extractor, data) for data in (x, xv, xt)]
+        xf, vf, tst = [hidden_features(extractor, data) for data in (x, xv, xt)]
         feature_kind = "MLP"
     elif key in ("H1", "H2"):
         deep, extractor, history = train_lstm(x, y, xv, yv, args)
-        xf, vf, tf = [extractor.predict(data[:, None, :], batch_size=args.batch_size, verbose=0) for data in (x, xv, xt)]
+        xf, vf, tst = [extractor.predict(data[:, None, :], batch_size=args.batch_size, verbose=0) for data in (x, xv, xt)]
         feature_kind = "LSTM"
     else:
         extractor = PCA(n_components=min(16, x.shape[1]), random_state=args.seed)
-        xf = extractor.fit_transform(x); vf, tf = extractor.transform(xv), extractor.transform(xt)
+        xf = extractor.fit_transform(x); vf, tst = extractor.transform(xv), extractor.transform(xt)
         feature_kind = "PC"
     tree_options = dict(n_estimators=args.trees, max_depth=18, min_samples_leaf=2,
         random_state=args.seed, n_jobs=args.jobs, class_weight="balanced")
@@ -216,7 +216,7 @@ def run(key, args):
             for k, value in [("loss",log_loss(y,a)),("val_loss",log_loss(yv,b)),("accuracy",accuracy_score(y,a>=.5)),("val_accuracy",accuracy_score(yv,b>=.5))]:history[k].append(float(value))
     else: classifier.fit(xf, y)
     training_seconds = time.perf_counter() - start
-    proba = classifier.predict_proba(tf)[:, 1]; pred = (proba >= .5).astype(int)
+    proba = classifier.predict_proba(tst)[:, 1]; pred = (proba >= .5).astype(int)
     if key == "H4":
         rng = np.random.default_rng(args.seed); ix = rng.choice(len(yv), min(1000,len(yv)), replace=False)
         importance = permutation_importance(classifier, vf[ix], yv[ix], scoring="average_precision", n_repeats=2, random_state=args.seed, n_jobs=1).importances_mean
